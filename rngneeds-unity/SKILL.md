@@ -1,19 +1,15 @@
 ---
 name: rngneeds-unity
-description: Teach agents how to design, implement, explain, and debug gameplay randomness with the RNGNeeds Unity plugin. Use when a request involves RNGNeeds types or concepts such as ProbabilityList, ProbabilityItem, PLCollection, weighted picks, loot tables, gacha, spawn tables, dialogue weighting, AI choice weighting, repeat prevention, depletable lists, card deck extensions, deck order, draw pile, discard pile, hand, graveyard, shuffle plans, influence providers, pick history, seeding, or custom selection methods in Unity/C#.
+description: Implement or debug RNGNeeds Unity plugin behavior, including weighted selection, influence, repeat prevention, and deck extensions. Use when a task mentions RNGNeeds, ProbabilityList, or PLCollection, or asks for loot tables, weighted drops, or card decks in a Unity project that uses the RNGNeeds package.
 ---
 
 # rngneeds-unity
 
 Use this skill for RNGNeeds-specific work. If the request is only about generic Unity randomness and does not involve RNGNeeds, handle it normally.
 
-## Work sequence
+## Approach
 
-1. Identify the job: choose a pattern, write code, explain behavior, or debug a setup.
-2. Read only the reference files needed for that job.
-3. Ground the answer in actual RNGNeeds behavior and API names.
-4. Recommend the right mechanic first when the user describes a gameplay goal but not an implementation.
-5. If a detail is missing, inspect the package source or docs instead of inventing methods.
+Read only the references the job needs; the routes below point to useful sources, not mandatory reading lists. When the user describes a gameplay goal rather than an implementation, recommend the mechanic first. When an API detail is not in the references, check the package source or docs rather than guessing a method name.
 
 ## Route by request
 

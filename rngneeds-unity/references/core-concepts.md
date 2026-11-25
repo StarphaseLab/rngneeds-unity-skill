@@ -46,6 +46,7 @@ Use depletable lists for finite stock.
 - The list must have `IsDepletable = true`.
 - Individual items also have depletable state plus `Units` and `MaxUnits`.
 - Consuming units makes depleted items behave like unavailable entries.
+- Units do **not** weight the pick. An item with 3 units left has the same chance as with 1 unit left; only its probability counts. So "one entry with `Units` = 3 copies" gives the right number of draws, but not physical-deck odds (where 3 copies are 3 times as likely and get less likely as copies leave). For true deck odds, use one item per copy (equal probabilities) or Card Deck Extensions.
 
 Use this for unique rewards, limited spawns, finite stock, or deck-like pools where exhaustion and duplicate-copy counts matter but live top/bottom order does not.
 

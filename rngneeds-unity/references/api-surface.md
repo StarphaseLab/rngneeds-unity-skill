@@ -39,7 +39,7 @@ All runtime types are in the `RNGNeeds` namespace.
 
 ### List editing
 
-- `AddItem(T value, bool enabled = true, bool locked = false)` returns the new `ProbabilityItem<T>`
+- `AddItem(T value, bool enabled = true, bool locked = false)` returns the new `ProbabilityItem<T>`. The same value can be added more than once (one item per card copy, for example).
 - `AddItem(int index, T value, bool enabled = true, bool locked = false)`
 - `AddItem(T value, float baseProbability, bool enabled = true, bool locked = false)`
 - `AddItem(T value, int weight, bool enabled = true, bool locked = false)`
@@ -56,6 +56,8 @@ All runtime types are in the `RNGNeeds` namespace.
 - `IndexOf(ProbabilityItem<T> item)`
 
 Removing items clears pick history, because history stores indices.
+
+Probabilities when adding: `AddItem(value)` (no probability) gives the new item an equal share and scales the unlocked items down to keep the total at 100% (the first item gets 100%). `AddItem(value, baseProbability)` and `AddItem(item)` add the item as is and do **not** normalize, so call `NormalizeProbabilities()` when you are done unless your values already add up to 1. `AddItem(value, weight)` derives the probability from the weights.
 
 ### Probability and weights
 
@@ -132,7 +134,7 @@ Constructor: `new ProbabilityItem<T>(T value, float baseProbability, bool enable
 ### Influence
 
 - `InfluenceSpread` (`Vector2` in probability units 0..1: `x` is the lowest and `y` the highest probability influence can reach. It is clamped so `x <= BaseProbability <= y`.)
-- `InvertInfluence`
+- `InvertInfluence` (flips the provider's sign for this item: influence `+1` moves it to `InfluenceSpread.x`, `-1` to `InfluenceSpread.y`)
 - `InfluenceProvider` (a `MonoBehaviour` or `ScriptableObject` implementing `IProbabilityInfluenceProvider`)
 - `ValueIsInfluenceProvider`
 - `IsInfluencedItem`
@@ -141,7 +143,7 @@ Constructor: `new ProbabilityItem<T>(T value, float baseProbability, bool enable
 ### Depletable item state
 
 - `IsDepletable`
-- `Units`
+- `Units` (stock left; only gates whether the item is selectable, it does not change the item's chance)
 - `MaxUnits`
 - `IsDepleted`
 - `IsSelectable`
@@ -191,7 +193,11 @@ Placing fails (the `Try...` version returns false) for a null item, an item alre
 - `ShuffleDeck()` / `TryShuffleDeck()`, `ShuffleDeck(IDeckShuffleMethod)` / `TryShuffleDeck(IDeckShuffleMethod)`
 - `RiffleShuffle()`, `OverhandShuffle()`, `CutNearHalf()` and their `Try...` versions
 
-Every add, remove or reorder normalizes probabilities, recalibrates weights and clears pick history. Random deck operations seed a `System.Random` from the list's `Seed`.
+Every add, remove or reorder normalizes probabilities, recalibrates weights and clears pick history.
+
+Seeding: each random deck operation (`CreateShufflePlan`, `ShuffleDeck`, the named shuffles, `DrawAtRandom...`, `SwapRandom`, `PlaceAtRandom`) reads the list's `Seed` once and seeds a `System.Random` from it. Like a pick, that read takes a new seed from the seed provider unless `KeepSeed` is on. So with `KeepSeed` and a fixed `Seed` every shuffle applies the same permutation again (shuffling twice is not the same as shuffling once), and with a custom `ISeedProvider` the shuffles follow its sequence. `ApplyShufflePlan` uses no randomness.
+
+`TryApplyShufflePlan` fails only when the plan's `FinalOrder` length differs from the deck's item count or holds an out-of-range index. It applies positions, not cards: if the deck changed but kept its count after the plan was made, the plan still applies, to the new contents. Create the plan right before applying it.
 
 ### Deck shuffle planning types
 
@@ -199,11 +205,11 @@ Every add, remove or reorder normalizes probabilities, recalibrates weights and 
 - `DeckShufflePlan`: `MethodId`, `DisplayName`, `Steps` (`IReadOnlyList<DeckShuffleStep>`), `FinalOrder` (`IReadOnlyList<int>`)
 - `DeckShuffleStep`: `StepType` (`DeckShuffleStepType`), `Description`, `SourceIndices`, `ResultIndices`
 - `DeckShuffleMethods`: `Default` (= `Uniform`), `Uniform`, `Riffle`, `Overhand`, `CutNearHalf`
-- `DeckShufflePlanDebugExtensions`: `plan.ToDebugString(DeckShufflePrintMode mode = StepsOnly)`, `plan.Log(...)`
+- `DeckShufflePlanDebugExtensions`: `plan.ToDebugString(DeckShufflePrintMode mode = StepsOnly)`, `plan.Log(...)`; `DeckShufflePrintMode` is `StepsOnly`, `StepsWithIndices` or `Full`
 
 ## `PLCollection<T>`
 
-Use this when many named lists belong together. Most methods take either an `int` index or a `string` name.
+`[Serializable]`, so it can be a serialized field and is edited in the inspector like a list of probability lists. Use this when many named lists belong together. Most methods take either an `int` index or a `string` name.
 
 - `Count`
 - `AddList(ProbabilityList<T> list, string name = "")`, `AddList(string name = "")`
@@ -215,7 +221,7 @@ Use this when many named lists belong together. Most methods take either an `int
 - `MoveListUp(int index)`, `MoveListDown(int index)`
 - `PickValueFrom(index | name, out T value)` returns `bool`
 - `TryPickValueFrom(index | name, out T value)` returns `(bool ListFound, bool ValuePicked)`
-- `PickValuesFrom(index | name)` returns `List<T>`; also `PickValuesFrom(index | name, out List<T> values)` and `PickValuesFrom(index | name, List<T> listToFill)`
+- `PickValuesFrom(index | name)` returns `List<T>` (null if the list isn't found); also `PickValuesFrom(index | name, out List<T> values)`. Both hand back that list's shared `PickValues()` list, so copy it. `PickValuesFrom(index | name, List<T> listToFill)` appends to your own list.
 - `PickValuesFromAll()` (each list's `PickValues()`), `PickValueFromAll()` (one value per list)
 - `RefillList(index | name)`, `RefillAllLists()`
 

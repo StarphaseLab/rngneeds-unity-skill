@@ -28,7 +28,7 @@ Read only the references the job needs; the routes below point to useful sources
 ## Guardrails
 
 - Distinguish **BaseProbability** from the final **Probability** used during selection.
-- Distinguish **disabled** items from **removed** items, and **depletable** items from infinite ones.
+- Distinguish **disabled** items from **removed** items, and **depletable** items from infinite ones. Remaining `Units` only decide whether an item can be picked; they do not scale its chance.
 - Distinguish **weighted selection** from **deck-order operations**. If the user cares about top, bottom, hand, discard, cut, or shuffle order, prefer deck extensions over `PickValue()`.
 - Warn that disabled items still occupy probability space, and if selection lands on one that pick is ignored. Disabled or depleted states can reduce result count unless `MaintainPickCountIfDisabled` is enabled.
 - Warn that repeat prevention changes behavior: `Spread` is fast but more biased, `Repick` is lower bias, `Shuffle` preserves distribution better but does not guarantee zero repeats between separate picks.
@@ -36,7 +36,7 @@ Read only the references the job needs; the routes below point to useful sources
 - Warn that `PickValues()` returns a shared internal list reference. Copy it if the caller must keep results after another pick.
 - Prefer `TryPickValue(...)` when failure matters, especially for value types where `default(T)` can look like a real result.
 - Note that if an item's value implements `IProbabilityInfluenceProvider`, it overrides an external provider assigned to that item.
-- Note that deck extensions are order-centric and use simple seeded index/random operations, not the list's weighted selection methods. Every deck operation clears the list's pick history.
+- Note that deck extensions are order-centric and use simple seeded index/random operations, not the list's weighted selection methods. Every deck add, remove or reorder (not peeks) clears the list's pick history.
 - `InfluenceSpread` is in probability units (0..1) and always contains the base probability; external influence providers must be a `MonoBehaviour` or `ScriptableObject`.
 - For determinism: `KeepSeed` with a fixed `Seed` repeats the same roll on every pick; a reproducible sequence needs a custom `ISeedProvider`. Avoid ad hoc randomness hacks.
 - Reach for custom selection methods only when built-in behavior does not satisfy the requirement.

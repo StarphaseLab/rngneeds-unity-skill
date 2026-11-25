@@ -21,6 +21,8 @@ Docs-backed nuance:
 Reference pattern:
 
 ```csharp
+// Setup (once, or in the inspector): rewards.IsDepletable = true;
+//                                    rewards.SetAllItemsDepletableProperties(true, 1, 1);
 public List<Reward> PickRewards(int count)
 {
     rewards.RefillItems();
@@ -38,7 +40,7 @@ Only mention the older “pick then disable” loop as a fallback or historical 
 For tutorial-style help, teach this sequence:
 
 1. Start with a simple `ProbabilityList<bool>` or another tiny example.
-2. Explain that the influence controls only show when **Preferences > RNGNeeds > Drawer Options Level** is **Advanced**: then the drawer's cog panel has **Show Influence Toggle**, and each item row gets an influence toggle that opens the provider field, **Invert Influence**, and the spread slider. A list that is already influenced shows them anyway.
+2. Explain that the influence controls only show when **Preferences > RNGNeeds > Drawer Options Level** is **Advanced**: then the drawer's cog panel has **Show Influence Toggle**, and each item row gets an influence toggle that opens the provider field, **Invert Influence**, and the spread slider. A list that is already influenced shows them anyway. (Same place as in v1.1.)
 3. Introduce `IProbabilityInfluenceProvider` with both `ProbabilityInfluence` and `InfluenceInfo`.
 4. Explain **Spread** as the designer-facing control for how much the provider can move the final chance.
 5. Show one `PickValue()` call at the end so the system feels concrete.
@@ -166,7 +168,9 @@ Upgrading from v1.1:
 - The first time v1.2 loads, it moves the old per-drawer settings out of `RNGNeedsSettings.asset` into the new files automatically, verifies nothing was lost, and logs one line with the counts. No manual step.
 - A backup of the old asset is kept at `UserSettings/Packages/com.starphaselab.rngneeds/RNGNeedsSettings-v1.1-backup.asset`.
 - Teams: let one person upgrade and commit `ProjectSettings/` (the asset and the new JSON). The migration is deterministic, so two people migrating the same commit get identical files.
+- After the migration the old per-drawer list in `RNGNeedsSettings.asset` is emptied (the asset keeps preferences, palettes and project defaults, and shrinks a lot). The backup holds the original.
 - Going back to v1.1 loses nothing, but custom drawer looks show as defaults until v1.2 is installed again.
+- A teammate still on v1.1 ignores the new JSON files and starts writing per-drawer settings into the asset again. When v1.2 next loads, it imports those entries if their drawer isn't in the JSON yet or the v1.1 edit is newer than the migration; otherwise the JSON wins. Upgrade the whole team together to avoid this.
 
 Samples:
 

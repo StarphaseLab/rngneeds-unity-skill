@@ -65,6 +65,12 @@ If an item's value implements `IProbabilityInfluenceProvider`, that provider tak
 
 Debug this first when the wrong influence source seems to be active.
 
+## Units don't change odds
+
+A depletable item with 3 units is not 3 times as likely as one with 1 unit. Units only decide whether the item can still be picked; the chance comes from its probability.
+
+If a "deck" built as one entry per card with `Units` = copies should behave like a real deck, the odds will be off. Use one item per copy, or Card Deck Extensions.
+
 ## Depletable items do nothing unless the list is depletable
 
 Setting `item.IsDepletable = true` is not enough by itself.

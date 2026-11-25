@@ -1,60 +1,69 @@
 # API Surface
 
-This is a practical subset, not an exhaustive dump.
+This is a practical subset, not an exhaustive dump. Checked against RNGNeeds v1.2.0. The public runtime API is the same as v1.1, so everything here also works on v1.1 (the Card Deck Extensions arrived in v1.1).
+
+All runtime types are in the `RNGNeeds` namespace.
 
 ## `ProbabilityList<T>`
+
+`[Serializable]`, implements `IEnumerable<ProbabilityItem<T>>`, so `foreach` over a list yields its items.
 
 ### Core configuration
 
 - `ListName`
-- `SelectionMethodID`
-- `PreventRepeat`
-- `ShuffleIterations`
+- `SelectionMethodID` (unknown or unregistered IDs fall back to the default method)
+- `PreventRepeat` (`PreventRepeatMethod.Off`, `Spread`, `Repick`, `Shuffle`; ignored when only one item is enabled)
+- `ShuffleIterations` (clamped to 1..5, used by `Shuffle`)
 - `PickCountMin`
-- `PickCountMax`
-- `LinkPickCounts`
-- `MaintainPickCountIfDisabled`
+- `PickCountMax` (returns `PickCountMin` while `LinkPickCounts` is true)
+- `LinkPickCounts` (default true: `PickValues()` picks exactly `PickCountMin`)
+- `MaintainPickCountIfDisabled` (default false)
 - `PickCountCurve`
 - `KeepSeed`
-- `Seed`
-- `CurrentSeed`
+- `Seed` (`uint`; read before every pick, regenerated unless `KeepSeed` is true; a value below 1 is always regenerated)
+- `CurrentSeed` (read-only, the seed of the last pick)
 - `PickHistory`
 - `LastPickCount`
-- `LastPickedIndex`
+- `LastPickedIndex` (-1 when history is empty)
 - `LastPickedValue`
-- `LastPickedIndices`
-- `LastPickedValues`
+- `LastPickedIndices` (shared list)
+- `LastPickedValues` (shared list)
 - `BaseWeight`
 - `WeightsPriority`
-- `TotalWeight`
+- `TotalWeight` (read-only)
 - `ItemCount`
 - `EnabledItemsCount`
 - `UnlockedItemsCount`
 - `IsDepletable`
-- `IsListInfluenced`
+- `IsListInfluenced` (read-only: true when any item is influenced)
 
 ### List editing
 
-- `AddItem(T value, bool enabled = true, bool locked = false)`
+- `AddItem(T value, bool enabled = true, bool locked = false)` returns the new `ProbabilityItem<T>`
+- `AddItem(int index, T value, bool enabled = true, bool locked = false)`
 - `AddItem(T value, float baseProbability, bool enabled = true, bool locked = false)`
 - `AddItem(T value, int weight, bool enabled = true, bool locked = false)`
-- `AddItem(ProbabilityItem<T> item)`
-- `AddItems(...)`
-- `RemoveItem(...)`
-- `RemoveItemAtIndex(...)`
+- `AddItem(ProbabilityItem<T> item)` (returns `void`)
+- `AddItems(IEnumerable<T> values, bool enabled = true, bool locked = false)`
+- `AddItems(bool enabled, bool locked, params T[] values)`
+- `RemoveItem(ProbabilityItem<T> item, bool normalize = true)`
+- `RemoveItem(T value, bool normalize = true)`
+- `RemoveItemAtIndex(int index, bool normalize = true)`
 - `ClearList()`
 - `GetProbabilityItem(int index)`
 - `TryGetProbabilityItem(int index, out ProbabilityItem<T> item)`
 - `TryGetProbabilityItem(T value, out ProbabilityItem<T> item)`
-- `IndexOf(...)`
+- `IndexOf(ProbabilityItem<T> item)`
+
+Removing items clears pick history, because history stores indices.
 
 ### Probability and weights
 
 - `GetItemProbability(int index)`
 - `GetItemBaseProbability(int index)`
-- `SetItemBaseProbability(int index, float baseProbability, bool normalize = true)`
+- `SetItemBaseProbability(int index, float baseProbability, bool normalize = true)` returns `bool`
 - `AdjustItemBaseProbability(int index, float amount)`
-- `NormalizeProbabilities()`
+- `NormalizeProbabilities()` returns the total as `float`
 - `ResetAllProbabilities()`
 - `GetItemWeight(int index)`
 - `SetItemWeight(int index, int weight)`
@@ -64,34 +73,37 @@ This is a practical subset, not an exhaustive dump.
 
 ### Item state and influence helpers
 
-- `SetItemEnabled(int index, bool enabled)`
+- `SetItemEnabled(int index, bool enabled)` returns `bool`
 - `SetAllItemsEnabled(bool enabled)`
-- `SetItemLocked(int index, bool locked)`
+- `SetItemLocked(int index, bool locked)` returns `bool`
 - `SetAllItemsLocked(bool locked)`
-- `SetItemProperties(int index, float baseProbability, bool enabled, bool locked)`
+- `SetItemProperties(int index, float baseProbability, bool enabled, bool locked)` returns `bool`
 - `SetItemInfluenceProvider(int index, IProbabilityInfluenceProvider influenceProvider)`
 - `SetItemInfluenceSpread(int index, Vector2 spread)`
 - `SetItemInvertInfluence(int index, bool invertInfluence)`
 
 ### Selection
 
-- `PickValue()`
+- `PickValue()` returns `default(T)` on failure
 - `TryPickValue(out T value)`
+- `PickValueWithIndex()` returns `(T Value, int Index)`, index -1 on failure
 - `TryPickValueWithIndex(out T value, out int index)`
-- `PickValues()`
+- `PickValues()` (count from `PickCountMin`..`PickCountMax` and `PickCountCurve`)
 - `PickValues(int pickCount)`
 - `PickValues(int pickCountMin, int pickCountMax)`
-- `PickValues(List<T> listToFill)`
+- `PickValues(List<T> listToFill)` returns `bool`, appends to the list
 - `PickValues(List<T> listToFill, int pickCount)`
 - `PickValues(List<T> listToFill, int pickCountMin, int pickCountMax)`
+
+The `List<T>` returned by `PickValues(...)` is the shared `LastPickedValues` list. The `listToFill` overloads copy into a list you own.
 
 ### History and diagnostics
 
 - `GetLastPickedIndices(List<int> listToFill)`
 - `GetLastPickedValues(List<T> listToFill)`
-- `SetHistoryCapacity(int capacity)`
+- `SetHistoryCapacity(int capacity)` (minimum 1)
 - `ClearHistory()`
-- `RunTest()`
+- `RunTest()` returns `TestResults` and prints them. It runs a real selection, so on a depletable list it consumes units.
 
 ### Depletable list helpers
 
@@ -101,25 +113,27 @@ This is a practical subset, not an exhaustive dump.
 - `SetAllItemsDepletable(bool depletable)`
 - `SetItemDepletable(int index, bool depletable = true, int units = 1, int maxUnits = 1)`
 - `SetAllItemsDepletableProperties(bool depletable = true, int units = 1, int maxUnits = 1)`
-- `GetTotalUnits()`
+- `GetTotalUnits()` (enabled depletable items only)
 - `GetTotalMaxUnits()`
 
 ## `ProbabilityItem<T>`
+
+Constructor: `new ProbabilityItem<T>(T value, float baseProbability, bool enabled = true, bool locked = false)`.
 
 ### Core properties
 
 - `Value`
 - `BaseProbability`
-- `Probability`
+- `Probability` (read-only: base probability, or the influenced probability when the item is influenced)
 - `Enabled`
 - `Locked`
-- `Weight`
+- `Weight` (read-only on the item; change it with `list.SetItemWeight(...)`)
 
 ### Influence
 
-- `InfluenceSpread`
+- `InfluenceSpread` (`Vector2` in probability units 0..1: `x` is the lowest and `y` the highest probability influence can reach. It is clamped so `x <= BaseProbability <= y`.)
 - `InvertInfluence`
-- `InfluenceProvider`
+- `InfluenceProvider` (a `MonoBehaviour` or `ScriptableObject` implementing `IProbabilityInfluenceProvider`)
 - `ValueIsInfluenceProvider`
 - `IsInfluencedItem`
 - `GetInfluencedProbability(float influence)`
@@ -136,118 +150,111 @@ This is a practical subset, not an exhaustive dump.
 
 ## Card Deck Extensions on `ProbabilityList<T>`
 
-Use these when the list should behave like an ordered deck, not a weighted table.
+Static class `ProbabilityListDeckExtensions`. Use these when the list should behave like an ordered deck, not a weighted table. Top is index `0`, bottom is the last index.
 
-### Peek and draw
+Naming: `...Item` methods take or return `ProbabilityItem<T>` references (card state travels with the card); the same names without `Item` work on raw `T` values. Most methods have a `Try...` variant that returns `bool` instead of failing.
 
-- `PeekTopItem()`
-- `TryPeekTopItem(out ProbabilityItem<T> item)`
-- `PeekTop()`
-- `TryPeekTop(out T value)`
-- `PeekAtItem(int index)`
-- `TryPeekAtItem(int index, out ProbabilityItem<T> item)`
-- `DrawTopItem()`
-- `TryDrawTopItem(out ProbabilityItem<T> item)`
-- `DrawAtItem(int index)`
-- `TryDrawAtItem(int index, out ProbabilityItem<T> item)`
+### Peek
 
-### Place and move
+- `PeekTopItem()` / `TryPeekTopItem(out item)`, `PeekBottomItem()` / `TryPeekBottomItem(out item)`, `PeekAtItem(index)` / `TryPeekAtItem(index, out item)`
+- `PeekTop()` / `TryPeekTop(out value)`, `PeekBottom()` / `TryPeekBottom(out value)`, `PeekAt(index)` / `TryPeekAt(index, out value)`
 
-- `PlaceItemOnTop(ProbabilityItem<T> item)`
-- `TryPlaceItemOnTop(ProbabilityItem<T> item)`
-- `PlaceItemOnBottom(ProbabilityItem<T> item)`
-- `TryPlaceItemOnBottom(ProbabilityItem<T> item)`
-- `PlaceAtItem(int index, ProbabilityItem<T> item)`
-- `TryPlaceAtItem(int index, ProbabilityItem<T> item)`
-- `DealItemToDeck(ProbabilityList<T> target)`
-- `TryDealItemToDeck(ProbabilityList<T> target, out ProbabilityItem<T> item)`
+### Draw (removes from the deck)
+
+- `DrawTopItem()` / `TryDrawTopItem(out item)`, `DrawBottomItem()` / `TryDrawBottomItem(out item)`, `DrawAtItem(index)` / `TryDrawAtItem(index, out item)`
+- `DrawTopItems(count)`, `DrawBottomItems(count)`, `DrawAtItems(index, count)` return `List<ProbabilityItem<T>>`
+- `DrawAtRandomItem()`, `DrawAtRandomItems(count)`, `DrawAtRandomItems(min, max)` (uniform random position, not weighted)
+- Value versions: `DrawTop()`, `TryDrawTop(out value)`, `DrawTop(count)`, `DrawBottom(...)`, `DrawAt(...)`, `DrawAtRandom(...)`
+
+### Place
+
+- `PlaceItemOnTop(item)` / `TryPlaceItemOnTop(item)`, `PlaceItemOnBottom(item)` / `TryPlaceItemOnBottom(item)`, `PlaceAtItem(index, item)` / `TryPlaceAtItem(index, item)`
+- `PlaceItemsOnTop(items, preserveOrder = true)`, `PlaceItemsOnBottom(...)`, `PlaceAtItems(index, items, ...)` and their `Try...` versions
+- Value versions: `PlaceOnTop(value)`, `PlaceOnTop(values, preserveOrder = true)`, `PlaceOnBottom(...)`, `PlaceAt(index, ...)`, `PlaceAtRandom(value)` and `Try...` versions
+
+Placing fails (the `Try...` version returns false) for a null item, an item already in the target, or when the target's locked items would add up to more than 100%. `PlaceAtItem` clamps the index; `TryPlaceAtItem` is strict.
+
+### Move between decks
+
+- `DealItemToDeck(target)` / `TryDealItemToDeck(target, out item)`: top item of the source onto the **bottom** of the target. It checks the target can accept the card before drawing, so a failed deal leaves both decks unchanged.
+- `DealItemsToDeck(target, count)` / `TryDealItemsToDeck(target, count, out items)` (validated as a whole, keeps relative order)
+- `DealToDeck(target)`, `DealToDeck(target, count)` (value versions)
 
 ### Reorder and shuffle
 
-- `TryCut(int index)`
-- `TryReverseDeck()`
-- `CreateShufflePlan()`
-- `CreateShufflePlan(IDeckShuffleMethod shuffleMethod)`
-- `ApplyShufflePlan(DeckShufflePlan shufflePlan)`
-- `TryApplyShufflePlan(DeckShufflePlan shufflePlan)`
-- `ShuffleDeck()`
-- `TryShuffleDeck()`
-- `ShuffleDeck(IDeckShuffleMethod shuffleMethod)`
-- `TryShuffleDeck(IDeckShuffleMethod shuffleMethod)`
-- `RiffleShuffle()`
-- `TryRiffleShuffle()`
-- `OverhandShuffle()`
-- `TryOverhandShuffle()`
-- `CutNearHalf()`
-- `TryCutNearHalf()`
+- `MoveTo(fromIndex, toIndex)` / `TryMoveTo(...)`
+- `Swap(indexA, indexB)` / `TrySwap(...)`, `SwapRandom()`
+- `Cut(index)` / `TryCut(index)`
+- `ReverseDeck()` / `TryReverseDeck()`
+- `CreateShufflePlan()`, `CreateShufflePlan(IDeckShuffleMethod shuffleMethod)`
+- `ApplyShufflePlan(DeckShufflePlan plan)` / `TryApplyShufflePlan(plan)`
+- `ShuffleDeck()` / `TryShuffleDeck()`, `ShuffleDeck(IDeckShuffleMethod)` / `TryShuffleDeck(IDeckShuffleMethod)`
+- `RiffleShuffle()`, `OverhandShuffle()`, `CutNearHalf()` and their `Try...` versions
+
+Every add, remove or reorder normalizes probabilities, recalibrates weights and clears pick history. Random deck operations seed a `System.Random` from the list's `Seed`.
 
 ### Deck shuffle planning types
 
-- `IDeckShuffleMethod`
-- `DeckShufflePlan`
-  - `MethodId`
-  - `DisplayName`
-  - `Steps`
-  - `FinalOrder`
-- `DeckShuffleStep`
-  - `StepType`
-  - `Description`
-  - `SourceIndices`
-  - `ResultIndices`
-- `DeckShuffleMethods`
-  - `Default`
-  - `Uniform`
-  - `Riffle`
-  - `Overhand`
-  - `CutNearHalf`
+- `IDeckShuffleMethod`: `Identifier`, `DisplayName`, `DeckShufflePlan CreatePlan(IProbabilityList list, System.Random random)`
+- `DeckShufflePlan`: `MethodId`, `DisplayName`, `Steps` (`IReadOnlyList<DeckShuffleStep>`), `FinalOrder` (`IReadOnlyList<int>`)
+- `DeckShuffleStep`: `StepType` (`DeckShuffleStepType`), `Description`, `SourceIndices`, `ResultIndices`
+- `DeckShuffleMethods`: `Default` (= `Uniform`), `Uniform`, `Riffle`, `Overhand`, `CutNearHalf`
+- `DeckShufflePlanDebugExtensions`: `plan.ToDebugString(DeckShufflePrintMode mode = StepsOnly)`, `plan.Log(...)`
 
 ## `PLCollection<T>`
 
-Use this when many named lists belong together.
+Use this when many named lists belong together. Most methods take either an `int` index or a `string` name.
 
-- `AddList(...)`
-- `RemoveList(...)`
-- `GetList(...)`
-- `SetListName(...)`
-- `ClearCollection()`
-- `ClearList(...)`
-- `ClearAllLists()`
-- `MoveListUp(int index)`
-- `MoveListDown(int index)`
-- `PickValueFrom(...)`
-- `PickValuesFrom(...)`
-- `PickValuesFromAll()`
-- `RefillList(...)`
-- `RefillAllLists()`
+- `Count`
+- `AddList(ProbabilityList<T> list, string name = "")`, `AddList(string name = "")`
+- `RemoveList(index | name)`
+- `GetList(index | name)`, `GetList(index | name, out ProbabilityList<T> list)`
+- `SetListName(int index, string name)`, `SetListName(string oldName, string newName)`
+- `IsListEmpty(index | name)` returns `(bool ListFound, bool IsEmpty)`
+- `ClearCollection()`, `ClearList(index | name)`, `ClearAllLists()`
+- `MoveListUp(int index)`, `MoveListDown(int index)`
+- `PickValueFrom(index | name, out T value)` returns `bool`
+- `TryPickValueFrom(index | name, out T value)` returns `(bool ListFound, bool ValuePicked)`
+- `PickValuesFrom(index | name)` returns `List<T>`; also `PickValuesFrom(index | name, out List<T> values)` and `PickValuesFrom(index | name, List<T> listToFill)`
+- `PickValuesFromAll()` (each list's `PickValues()`), `PickValueFromAll()` (one value per list)
+- `RefillList(index | name)`, `RefillAllLists()`
 
 ## `IProbabilityInfluenceProvider`
 
 Implement:
 
-- `float ProbabilityInfluence`
-- `string InfluenceInfo`
+- `float ProbabilityInfluence { get; }`
+- `string InfluenceInfo { get; }`
 
-Return a meaningful `-1..1` influence value and a designer-readable explanation.
+Return a meaningful `-1..1` influence value and a designer-readable explanation. Influence `-1` moves the item to `InfluenceSpread.x`, `1` moves it to `InfluenceSpread.y`, `0` leaves the base probability.
 
 ## `ISelectionMethod`
 
 Implement when built-in selection behavior is not enough.
 
-- `string Identifier`
-- `string Name`
-- `NativeList<int> SelectItems(IProbabilityList probabilityList, int pickCount)`
+- `string Identifier { get; }`
+- `string Name { get; }`
+- `string EditorTooltip { get; }`, declared inside `#if UNITY_EDITOR`, so wrap your implementation in the same `#if`
+- `NativeList<int> SelectItems(IProbabilityList probabilityList, int pickCount)` (`Unity.Collections`)
 
-Register it with `RNGNeedsCore.RegisterSelectionMethod(...)`.
+Register it with `RNGNeedsCore.RegisterSelectionMethod(...)`, then set `list.SelectionMethodID` to its identifier.
+
+## `ISeedProvider`
+
+- `uint NewSeed { get; }`
+
+Install with `RNGNeedsCore.SetSeedProvider(...)`; restore with `RNGNeedsCore.ResetSeedProvider()`.
 
 ## `RNGNeedsCore`
 
 Useful static entry points:
 
 - `DefaultSelectionMethodID`
-- `RegisteredSelectionMethods`
+- `RegisteredSelectionMethods` returns `List<(string Identifier, string Name)>`
 - `NewSeed`
 - `SetSeedProvider(ISeedProvider seedProvider)`
 - `ResetSeedProvider()`
 - `RegisterSelectionMethod(ISelectionMethod selectionMethod)`
 - `GetSelectionMethod(string identifier)`
 - `WarmupHistoryEntries(int count)`
+- `SetLogLevel(LogMessageType level)`, `SetLogAllowColors(bool allowColors)`. `LogMessageType` is a `[Flags]` enum in `StarphaseTools.Core` (`Info`, `Hint`, `Warning`, `Debug`, `All`). The default level (Info and Hint) hides warnings, so use `RNGNeedsCore.SetLogLevel(LogMessageType.All)` while debugging. The level can also be set in Preferences > RNGNeeds.

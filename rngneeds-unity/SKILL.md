@@ -9,7 +9,7 @@ Use this skill for RNGNeeds-specific work. If the request is only about generic 
 
 ## Version
 
-This skill matches **RNGNeeds v1.2** (package `com.starphaselab.rngneeds` 1.2.0), which needs **Unity 2022.3 or newer** (Unity 6 and Unity 7 included). Projects on older editors stay on v1.1, which is frozen. The public runtime API did not change between v1.1 and v1.2, so code advice applies to both; v1.2 changes are in the editor (inspector, settings storage, Preferences). If the project's `Packages/manifest.json` or `packages-lock.json` shows an older version, say which advice differs.
+This skill matches **RNGNeeds v1.2** (package `com.starphaselab.rngneeds` 1.2.0), which needs **Unity 2022.3 or newer** (Unity 6 and Unity 7 included). Projects on older editors stay on v1.1, which is frozen. The public runtime API did not change between v1.1 and v1.2, so code advice applies to both; v1.2 changes are in the editor (inspector, settings storage, Preferences, an opt-in UI Toolkit inspector preview) and the samples (URP default, both input systems). If the project's `Packages/manifest.json` or `packages-lock.json` shows an older version, say which advice differs.
 
 ## Approach
 
@@ -23,7 +23,7 @@ Read only the references the job needs; the routes below point to useful sources
 - **Explain weird probabilities or surprising results**: read `references/pitfalls.md` and `references/core-concepts.md`.
 - **Build dynamic odds from game state**: read `references/core-concepts.md`, `references/api-surface.md`, and `references/examples.md`.
 - **Model decks, draw piles, discard piles, hands, graveyards, limited rewards, or finite stock**: read `references/decision-guide.md`, `references/common-patterns.md`, `references/pitfalls.md`, and `references/examples.md`.
-- **Inspector, drawer settings, Preferences, team/VCS setup, or upgrading from v1.1**: read the "Inspector and drawer settings (v1.2)" section of `references/guide-workflows.md`.
+- **Inspector, drawer settings, Preferences, samples, team/VCS setup, or upgrading from v1.1**: read the "Inspector and drawer settings (v1.2)" section of `references/guide-workflows.md`.
 
 ## Guardrails
 

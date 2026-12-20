@@ -132,8 +132,9 @@ public class ReplaySeedProvider : ISeedProvider
     public uint NewSeed => (uint)_random.Next(1, int.MaxValue);
 }
 
-// At the start of a run:   RNGNeedsCore.SetSeedProvider(new ReplaySeedProvider(runSeed));
-// When the run ends:       RNGNeedsCore.ResetSeedProvider();
+// At the start of a run (in play mode):   RNGNeedsCore.SetSeedProvider(new ReplaySeedProvider(runSeed));
+// When the run ends:                      RNGNeedsCore.ResetSeedProvider();
+// RNGNeeds itself resets to the default provider on every play mode entry.
 ```
 
 The provider is global: every list without `KeepSeed` draws from it, so the replay only matches if the same picks happen in the same order.

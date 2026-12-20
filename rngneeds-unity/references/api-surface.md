@@ -225,6 +225,15 @@ Seeding: each random deck operation (`CreateShufflePlan`, `ShuffleDeck`, the nam
 - `PickValuesFromAll()` (each list's `PickValues()`), `PickValueFromAll()` (one value per list)
 - `RefillList(index | name)`, `RefillAllLists()`
 
+## `IProbabilityItemColorProvider` and `IProbabilityItemInfoProvider`
+
+Optional interfaces for item values, used by the inspector (and usable at runtime):
+
+- `Color ItemColor { get; }`: the item's color in the stripe and rows
+- `string ItemInfo { get; }`: extra text shown in the item's row
+
+In v1.2 an exception in these (or in `ToString()` / `InfluenceInfo`) is caught by the inspector, shown as a fallback, and logged once.
+
 ## `IProbabilityInfluenceProvider`
 
 Implement:
@@ -250,6 +259,8 @@ Register it with `RNGNeedsCore.RegisterSelectionMethod(...)`, then set `list.Sel
 - `uint NewSeed { get; }`
 
 Install with `RNGNeedsCore.SetSeedProvider(...)`; restore with `RNGNeedsCore.ResetSeedProvider()`.
+
+RNGNeeds resets to the default seed provider on every play mode entry (also with Enter Play Mode Options and no domain reload), so set a custom provider from runtime code during play, for example at game start or in a `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]` method, not from editor code. Registered selection methods are kept across play sessions; registering the same type again replaces the old instance.
 
 ## `RNGNeedsCore`
 

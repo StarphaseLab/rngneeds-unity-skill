@@ -144,10 +144,26 @@ Use this when the question is about the ProbabilityList inspector, drawer looks,
 
 Where things are:
 
-- **Preferences > RNGNeeds** (per user): Drawer Options Level (Basic / Advanced), Hide Drawer Tooltips, default drawer settings, palettes (import / export), stripe and units-shortcut options, logger settings, and maintenance actions: **Remove Unused Drawer Settings**, **Reset All Drawers**, **Clear My UI State**. In v1.2 the page is rebuilt with UI Toolkit; the options work as before.
-- **Window > RNGNeeds > Welcome Window**: quick start, samples, docs and change log links. It opens once after install and is UI Toolkit in v1.2.
+- **Edit > Preferences > RNGNeeds** (per user): **UI Toolkit Inspector (Preview)**, Drawer Options Level (Basic / Advanced), Hide Drawer Tooltips, default drawer settings, palettes (import / export), stripe and units-shortcut options, logger settings, and the **Stored Drawer Settings** section with **Remove Unused**, **Reset All Drawers** and **Clear My UI State**. In v1.2 the page is rebuilt with UI Toolkit and shows the plugin version in its header.
+- **Window > RNGNeeds > Welcome Window**: quick start, samples, docs and change log links. It opens by itself after install (never in batch mode) and can be reopened from this menu at any time.
 - **Drawer header**: the cog (drawer options), the show/hide list entries button, and a new **Hide Stripe** button next to it that hides the probability stripe for a minimal look.
 - **Cog panel**: Get New Drawer ID, Reset Settings to Default, Set as Default Settings, plus the advanced options (influence toggle and sliders) when Drawer Options Level is Advanced.
+
+Two inspectors (v1.2):
+
+- The classic **IMGUI** inspector is the default and the one most answers should assume.
+- An opt-in **UI Toolkit inspector (preview)** looks and works like the classic one and handles long lists better (dragging the stripe of a 500-item list stays responsive). Turn it on with **Edit > Preferences > RNGNeeds > UI Toolkit Inspector (Preview)**; open Inspectors switch at once. With it on, the Cog panel has a **Switch to IMGUI** button, and hovering the Cog shows which inspector is in use.
+- The preview isn't available while **Odin Inspector** is installed; Odin projects always use IMGUI.
+- Known limit: objects with many lists take longer to appear than in IMGUI.
+- Both inspectors share the same drawer settings and the same runtime data. The choice never changes the API or how picks behave, so mention it only for inspector questions (look, long-list performance, Odin).
+
+Other v1.2 inspector behavior worth knowing:
+
+- Viewing a list never writes to it. A list without a drawer ID gets one with the first edit.
+- Units changes and spread drags are their own named undo steps.
+- With several objects selected whose lists have different item counts, the stripe is read-only.
+- Errors thrown by your own `ItemColor`, `ItemInfo`, `ToString()` or `InfluenceInfo` no longer break the inspector: it shows a fallback and logs the error once. A `ToString()` that returns null shows the type name.
+- The drawer uses the label it is given, so Odin's `[LabelText]` works.
 
 How drawer settings are stored in v1.2:
 
@@ -172,12 +188,16 @@ Upgrading from v1.1:
 - Going back to v1.1 loses nothing, but custom drawer looks show as defaults until v1.2 is installed again.
 - A teammate still on v1.1 ignores the new JSON files and starts writing per-drawer settings into the asset again. When v1.2 next loads, it imports those entries if their drawer isn't in the JSON yet or the v1.1 edit is newer than the migration; otherwise the JSON wins. Upgrade the whole team together to avoid this.
 
-Samples:
+Samples (import them from the RNGNeeds package in Package Manager: Basic, Intermediate, Advanced):
 
+- **URP is the default.** In a Built-in Render Pipeline project, run **Tools > RNGNeeds > Samples > Use Built-in Materials and Lights** after importing the Basic Samples (the only ones with materials). It asks first and can't be undone; reimport the samples to go back to URP.
+- Both the **Input System** and the legacy **Input Manager** work; the samples detect the Input System package themselves.
+- Each sample set has its own assembly (`RNGNeeds.Samples.Basic`, `.Intermediate`, `.Advanced`, root namespace `RNGNeeds.Samples`) with editor scripts in separate editor assemblies. The assemblies are auto-referenced, so project scripts without an asmdef can use sample types; scripts in your own asmdef must reference the sample assembly.
 - Each sample folder ships an `RNGNeedsDrawerPresets.json` that styles its lists. Presets are editor-only (v1.1 used `Resources/plds_*.json`, which ended up in builds). Deleting a sample folder removes its presets.
+- Good samples to point people to: **Monster Spawner** (influence by distance, shows each location's actual chance), **Dice Playground** (pick counts, Maintain Pick Count), **Attack Manager** (probability influence, designed vs. resulting probability), **Treasure Chest** (nested lists and `PLCollection`), **Card Deck** and the advanced **Card Battle** (deck extensions across zones).
 
 Influence spread slider:
 
-- The per-item spread slider is RNGNeeds' own control in v1.2, so it looks and behaves the same on 2022.3, Unity 6 and Unity 7. One drag is one undo step.
+- The per-item spread slider is RNGNeeds' own control in v1.2, so it looks and behaves the same on every supported Unity version, including Unity 6.6+ and Unity 7. One drag is one undo step.
 
 If a settings file is broken (for example by a bad merge), RNGNeeds logs an error naming the file, uses defaults for the affected drawers, and does not overwrite the file until it parses again.

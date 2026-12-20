@@ -143,6 +143,12 @@ While debugging, call `RNGNeedsCore.SetLogLevel(LogMessageType.All)` (from `Star
 
 For replays, install a custom `ISeedProvider` that draws seeds from your own seeded generator.
 
+## A custom seed provider is reset on entering play mode
+
+RNGNeeds puts the default seed provider back on every play mode entry, including with Enter Play Mode Options and no domain reload. A provider set from editor code, or in a previous play session, is gone.
+
+Set it from runtime code during play (game start, or a `BeforeSceneLoad` `[RuntimeInitializeOnLoadMethod]`).
+
 ## History is index-based
 
 History refers to item indices, not immutable IDs.

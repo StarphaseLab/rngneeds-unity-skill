@@ -260,7 +260,9 @@ Register it with `RNGNeedsCore.RegisterSelectionMethod(...)`, then set `list.Sel
 
 Install with `RNGNeedsCore.SetSeedProvider(...)`; restore with `RNGNeedsCore.ResetSeedProvider()`.
 
-RNGNeeds resets to the default seed provider on every play mode entry (also with Enter Play Mode Options and no domain reload), so set a custom provider from runtime code during play, for example at game start or in a `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]` method, not from editor code. Registered selection methods are kept across play sessions; registering the same type again replaces the old instance.
+Each pick call (`PickValue`, `PickValues(...)`, `TryPick...`) reads one seed, however many values it returns; selection methods then generate from that seed.
+
+RNGNeeds resets to the default seed provider on every play mode entry (also with Enter Play Mode Options and no domain reload), so set a custom provider from runtime code during play, for example at game start or in a `[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]` method, not from editor code. EditMode tests never enter play mode, so they can set a provider in their setup and reset it in teardown. Registered selection methods are kept across play sessions; registering the same type again replaces the old instance.
 
 ## `RNGNeedsCore`
 

@@ -190,7 +190,7 @@ Upgrading from v1.1:
 
 Samples (import them from the RNGNeeds package in Package Manager: Basic, Intermediate, Advanced):
 
-- **URP is the default.** In a Built-in Render Pipeline project, run **Tools > RNGNeeds > Samples > Use Built-in Materials and Lights** after importing the Basic Samples (the only ones with materials). It asks first and can't be undone; reimport the samples to go back to URP.
+- **URP is the default.** In a Built-in Render Pipeline project, run **Tools > RNGNeeds > Samples > Use Built-in Materials and Lights** after importing the Basic Samples (the only ones with materials). It asks first and can't be undone; reimport the samples to go back to URP. Reimporting (for example after updating RNGNeeds) brings the URP materials back, so run it again. The menu item stays disabled until the Basic Samples are imported, and in play mode.
 - Both the **Input System** and the legacy **Input Manager** work; the samples detect the Input System package themselves.
 - Each sample set has its own assembly (`RNGNeeds.Samples.Basic`, `.Intermediate`, `.Advanced`, root namespace `RNGNeeds.Samples`) with editor scripts in separate editor assemblies. The assemblies are auto-referenced, so project scripts without an asmdef can use sample types; scripts in your own asmdef must reference the sample assembly.
 - Each sample folder ships an `RNGNeedsDrawerPresets.json` that styles its lists. Presets are editor-only (v1.1 used `Resources/plds_*.json`, which ended up in builds). Deleting a sample folder removes its presets.
